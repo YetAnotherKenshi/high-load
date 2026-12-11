@@ -1,0 +1,308 @@
+---
+openapi: 3.0.3
+info:
+  title: geo-api
+  version: 1.0.0
+security:
+- bearer: []
+paths:
+  "/position":
+    put:
+      operationId: putPosition
+      x-scenarios:
+      - S2
+      - S4
+      description: >-
+        Водитель из токена. Метка времени монотонна в рамках водителя, повторы сохраняют исходные sampleId и measuredAt. Для
+        активной поездки нужен билет этой поездки.
+      responses:
+        '204':
+          description: Координата принята.
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Конфликт состояния, версии или ключа.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '422':
+          description: Данные нарушают условия операции.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                sample:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    point:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        lat:
+                          type: number
+                          minimum: -85
+                          maximum: 85
+                        lon:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                      required:
+                      - lat
+                      - lon
+                    measuredAt:
+                      type: string
+                      format: date-time
+                    sampleId:
+                      type: string
+                      format: uuid
+                  required:
+                  - point
+                  - measuredAt
+                  - sampleId
+                available:
+                  type: boolean
+                tripToken:
+                  type: string
+                  minLength: 1
+              required:
+              - sample
+              - available
+  "/map":
+    get:
+      operationId: getMap
+      x-scenarios:
+      - S4
+      description: Пассажир. Карта ограничена поездкой и водителем из короткоживущего билета. При отсутствии свежей точки
+        возвращает 204.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  point:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  measuredAt:
+                    type: string
+                    format: date-time
+                  sampleId:
+                    type: string
+                    format: uuid
+                required:
+                - point
+                - measuredAt
+                - sampleId
+        '204':
+          description: Свежая позиция пока отсутствует.
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: X-Trip-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+  "/internal/nearby":
+    post:
+      operationId: findNearby
+      x-scenarios:
+      - S1
+      - S3
+      description: Служебный токен. Поиск свежих свободных машин в радиусе 5 км с ограничением выдачи. Пустой список допустим.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    driverId:
+                      type: string
+                      format: uuid
+                    distanceM:
+                      type: integer
+                      minimum: 0
+                  required:
+                  - driverId
+                  - distanceM
+                maxItems: 64
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cityId:
+                  type: string
+                center:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -85
+                      maximum: 85
+                    lon:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                  - lat
+                  - lon
+              required:
+              - cityId
+              - center
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message

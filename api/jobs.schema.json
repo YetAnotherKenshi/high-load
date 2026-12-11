@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RideJob",
+  "$comment": "Очередь jobs в PostgreSQL. MatchDue запускает S1, ChargeDue запускает S5. Доставка с арендой, возможен повтор.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "MatchDue"
+        },
+        "rideId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "cityId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind",
+        "rideId",
+        "cityId",
+        "generation"
+      ],
+      "title": "MatchDue",
+      "$comment": "Сценарий S1"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "ChargeDue"
+        },
+        "rideId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "cityId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind",
+        "rideId",
+        "cityId",
+        "generation"
+      ],
+      "title": "ChargeDue",
+      "$comment": "Сценарий S5"
+    }
+  ]
+}
