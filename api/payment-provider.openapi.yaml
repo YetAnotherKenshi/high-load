@@ -1,0 +1,153 @@
+---
+openapi: 3.0.3
+info:
+  title: payment-provider
+  version: 1.0.0
+security:
+- bearer: []
+paths:
+  "/charges":
+    post:
+      operationId: charge
+      x-scenarios:
+      - S5
+      description: >-
+        Требуемый интерфейс провайдера. Ключ равен paymentId. Провайдер надёжно хранит конечный результат, включая чек, возвращает
+        его при повторе. Другие сумма или валюта по ключу дают 409. Отказ банка — терминальный результат declined.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    paymentId:
+                      type: string
+                      format: uuid
+                    result:
+                      type: string
+                      enum:
+                      - paid
+                    receipt:
+                      type: string
+                  required:
+                  - paymentId
+                  - result
+                  - receipt
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    paymentId:
+                      type: string
+                      format: uuid
+                    result:
+                      type: string
+                      enum:
+                      - declined
+                  required:
+                  - paymentId
+                  - result
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Конфликт состояния, версии или ключа.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '422':
+          description: Данные нарушают условия операции.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                paymentId:
+                  type: string
+                  format: uuid
+                rideId:
+                  type: string
+                  format: uuid
+                billingRef:
+                  type: string
+                  minLength: 1
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  format: int64
+                currency:
+                  type: string
+              required:
+              - paymentId
+              - rideId
+              - billingRef
+              - amountMinor
+              - currency
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message

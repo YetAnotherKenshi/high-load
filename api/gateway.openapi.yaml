@@ -1,0 +1,45 @@
+---
+openapi: 3.0.3
+info:
+  title: gateway
+  version: 1.0.0
+security:
+- bearer: []
+paths:
+  "/rides":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1rides"
+  "/rides/{rideId}":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1rides~1{rideId}"
+  "/offers/current":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1offers~1current"
+  "/offers/{offerId}/decision":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1offers~1{offerId}~1decision"
+  "/quotes":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1quotes"
+  "/rides/{rideId}/finish":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1rides~1{rideId}~1finish"
+  "/history":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1history"
+  "/support/rides/{rideId}":
+    "$ref": "./ride-api.openapi.yaml#/paths/~1support~1rides~1{rideId}"
+  "/position":
+    "$ref": "./geo-api.openapi.yaml#/paths/~1position"
+  "/map":
+    "$ref": "./geo-api.openapi.yaml#/paths/~1map"
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message

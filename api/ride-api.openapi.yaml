@@ -1,0 +1,1145 @@
+---
+openapi: 3.0.3
+info:
+  title: ride-api
+  version: 1.0.0
+security:
+- bearer: []
+paths:
+  "/rides":
+    post:
+      operationId: createRide
+      x-scenarios:
+      - S1
+      description: >-
+        Пассажир. Подпись и срок котировки проверяются при первом запросе. Повтор с тем же ключом и телом возвращает исходный
+        rideId.
+      responses:
+        '201':
+          description: Заказ принят в подбор.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  rideId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - searching
+                required:
+                - rideId
+                - status
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Конфликт состояния, версии или ключа.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '422':
+          description: Данные нарушают условия операции.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                quoteToken:
+                  type: string
+                  minLength: 1
+              required:
+              - quoteToken
+  "/rides/{rideId}":
+    get:
+      operationId: getRide
+      x-scenarios:
+      - S1
+      description: Пассажир видит текущий статус. После назначения ответ включает машину и подписанный билет для карты.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  rideId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - searching
+                    - assigned
+                    - completed
+                    - cancelled
+                  pickup:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  destination:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  driverId:
+                    type: string
+                    format: uuid
+                  vehicle:
+                    type: string
+                  mapToken:
+                    type: string
+                    minLength: 1
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    format: int64
+                  currency:
+                    type: string
+                    minLength: 3
+                    maxLength: 3
+                  paymentState:
+                    type: string
+                    enum:
+                    - pending
+                    - paid
+                    - declined
+                  receipt:
+                    type: string
+                required:
+                - rideId
+                - status
+                - pickup
+                - destination
+                - amountMinor
+                - currency
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Ресурс не найден.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: rideId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  "/offers/current":
+    get:
+      operationId: getOffer
+      x-scenarios:
+      - S1
+      description: Водитель читает своё действующее предложение. Срок и статус повторно проверяются при принятии.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  offerId:
+                    type: string
+                    format: uuid
+                  rideId:
+                    type: string
+                    format: uuid
+                  pickup:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  destination:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  expiresAt:
+                    type: string
+                    format: date-time
+                required:
+                - offerId
+                - rideId
+                - pickup
+                - destination
+                - expiresAt
+        '204':
+          description: Предложения нет.
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/offers/{offerId}/decision":
+    put:
+      operationId: decideOffer
+      x-scenarios:
+      - S1
+      description: >-
+        Водитель. Повтор того же решения возвращает сохранённый результат. При accept возвращается tripToken для GPS активной
+        поездки. Противоположное решение или просроченное предложение дают 409.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  rideId:
+                    type: string
+                    format: uuid
+                  decision:
+                    type: string
+                    enum:
+                    - accept
+                    - decline
+                  pickup:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  destination:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  tripToken:
+                    type: string
+                    minLength: 1
+                required:
+                - rideId
+                - decision
+                - pickup
+                - destination
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Ресурс не найден.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Конфликт состояния, версии или ключа.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: offerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - accept
+                  - decline
+              required:
+              - decision
+  "/quotes":
+    post:
+      operationId: quoteFare
+      x-scenarios:
+      - S3
+      description: Пассажир. Поездка и платёж не создаются. Новый расчёт может вернуть другую оценку.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  quoteToken:
+                    type: string
+                    minLength: 1
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    format: int64
+                  currency:
+                    type: string
+                  etaSeconds:
+                    type: integer
+                    minimum: 0
+                  validUntil:
+                    type: string
+                    format: date-time
+                required:
+                - quoteToken
+                - amountMinor
+                - currency
+                - etaSeconds
+                - validUntil
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '422':
+          description: Данные нарушают условия операции.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                pickup:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -85
+                      maximum: 85
+                    lon:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                  - lat
+                  - lon
+                destination:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -85
+                      maximum: 85
+                    lon:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                  - lat
+                  - lon
+              required:
+              - pickup
+              - destination
+  "/rides/{rideId}/finish":
+    put:
+      operationId: finishRide
+      x-scenarios:
+      - S5
+      description: >-
+        Назначенный водитель передаёт конечный показатель счётчика пути. Итог фиксируется один раз. Повтор с другой дистанцией
+        даёт 409.
+      responses:
+        '200':
+          description: Сумма и результат оплаты сохранены.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  rideId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - searching
+                    - assigned
+                    - completed
+                    - cancelled
+                  pickup:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  destination:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  driverId:
+                    type: string
+                    format: uuid
+                  vehicle:
+                    type: string
+                  mapToken:
+                    type: string
+                    minLength: 1
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    format: int64
+                  currency:
+                    type: string
+                    minLength: 3
+                    maxLength: 3
+                  paymentState:
+                    type: string
+                    enum:
+                    - pending
+                    - paid
+                    - declined
+                  receipt:
+                    type: string
+                required:
+                - rideId
+                - status
+                - pickup
+                - destination
+                - amountMinor
+                - currency
+        '202':
+          description: Поездка завершена, подтверждение оплаты ожидается.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  rideId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - searching
+                    - assigned
+                    - completed
+                    - cancelled
+                  pickup:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  destination:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      lat:
+                        type: number
+                        minimum: -85
+                        maximum: 85
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                    required:
+                    - lat
+                    - lon
+                  driverId:
+                    type: string
+                    format: uuid
+                  vehicle:
+                    type: string
+                  mapToken:
+                    type: string
+                    minLength: 1
+                  amountMinor:
+                    type: integer
+                    minimum: 0
+                    format: int64
+                  currency:
+                    type: string
+                    minLength: 3
+                    maxLength: 3
+                  paymentState:
+                    type: string
+                    enum:
+                    - pending
+                    - paid
+                    - declined
+                  receipt:
+                    type: string
+                required:
+                - rideId
+                - status
+                - pickup
+                - destination
+                - amountMinor
+                - currency
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Ресурс не найден.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Конфликт состояния, версии или ключа.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: rideId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                distanceM:
+                  type: integer
+                  minimum: 0
+              required:
+              - distanceM
+  "/history":
+    get:
+      operationId: getHistory
+      x-scenarios:
+      - H
+      description: Пассажир видит до 20 последних поездок в выбранном городе.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    rideId:
+                      type: string
+                      format: uuid
+                    status:
+                      type: string
+                      enum:
+                      - searching
+                      - assigned
+                      - completed
+                      - cancelled
+                    pickup:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        lat:
+                          type: number
+                          minimum: -85
+                          maximum: 85
+                        lon:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                      required:
+                      - lat
+                      - lon
+                    destination:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        lat:
+                          type: number
+                          minimum: -85
+                          maximum: 85
+                        lon:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                      required:
+                      - lat
+                      - lon
+                    driverId:
+                      type: string
+                      format: uuid
+                    vehicle:
+                      type: string
+                    mapToken:
+                      type: string
+                      minLength: 1
+                    amountMinor:
+                      type: integer
+                      minimum: 0
+                      format: int64
+                    currency:
+                      type: string
+                      minLength: 3
+                      maxLength: 3
+                    paymentState:
+                      type: string
+                      enum:
+                      - pending
+                      - paid
+                      - declined
+                    receipt:
+                      type: string
+                  required:
+                  - rideId
+                  - status
+                  - pickup
+                  - destination
+                  - amountMinor
+                  - currency
+                maxItems: 20
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/support/rides/{rideId}":
+    get:
+      operationId: getSupportTrip
+      x-scenarios:
+      - U
+      description: Оператор с допуском в город видит карточку и страницу трека. Продолжение по after.
+      responses:
+        '200':
+          description: Успех.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  ride:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      rideId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                        - searching
+                        - assigned
+                        - completed
+                        - cancelled
+                      pickup:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          lat:
+                            type: number
+                            minimum: -85
+                            maximum: 85
+                          lon:
+                            type: number
+                            minimum: -180
+                            maximum: 180
+                        required:
+                        - lat
+                        - lon
+                      destination:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          lat:
+                            type: number
+                            minimum: -85
+                            maximum: 85
+                          lon:
+                            type: number
+                            minimum: -180
+                            maximum: 180
+                        required:
+                        - lat
+                        - lon
+                      driverId:
+                        type: string
+                        format: uuid
+                      vehicle:
+                        type: string
+                      mapToken:
+                        type: string
+                        minLength: 1
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        format: int64
+                      currency:
+                        type: string
+                        minLength: 3
+                        maxLength: 3
+                      paymentState:
+                        type: string
+                        enum:
+                        - pending
+                        - paid
+                        - declined
+                      receipt:
+                        type: string
+                    required:
+                    - rideId
+                    - status
+                    - pickup
+                    - destination
+                    - amountMinor
+                    - currency
+                  track:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        point:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            lat:
+                              type: number
+                              minimum: -85
+                              maximum: 85
+                            lon:
+                              type: number
+                              minimum: -180
+                              maximum: 180
+                          required:
+                          - lat
+                          - lon
+                        measuredAt:
+                          type: string
+                          format: date-time
+                        sampleId:
+                          type: string
+                          format: uuid
+                      required:
+                      - point
+                      - measuredAt
+                      - sampleId
+                    maxItems: 400
+                required:
+                - ride
+                - track
+        '400':
+          description: Некорректные поля.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '401':
+          description: Токен отсутствует или истёк.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: Нет доступа к ресурсу или городу.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Ресурс не найден.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: Лимит запросов.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '503':
+          description: Временная недоступность.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '504':
+          description: Истёк дедлайн.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: rideId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
