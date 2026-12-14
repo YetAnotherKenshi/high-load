@@ -1,0 +1,25 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: taxi
+spec:
+  selector: {istio: ingress}
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      hosts: ["*"]
+      tls: {mode: SIMPLE, credentialName: taxi-tls}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: taxi
+spec:
+  hosts: ["*"]
+  gateways: [taxi]
+  http:
+    - match:
+        - uri: {exact: /drain}
+        - uri: {exact: /ready}
+      directResponse: {status: 404}
+    - route:
+        - destination: {host: gateway, port: {number: 80}}

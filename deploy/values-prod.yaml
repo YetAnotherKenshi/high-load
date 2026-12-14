@@ -1,0 +1,16 @@
+global:
+  env: prod
+  tag: 1.0.0
+  requests: {cpu: "4", memory: 4Gi}
+  limits: {cpu: "6", memory: 6Gi}
+  proxyCPU: "1"
+  proxyMemory: 512Mi
+gateway:
+  replicas: 225
+  hpa: {max: 270, target: 60}
+ride-api: {replicas: 69}
+geo-api: {replicas: 222}
+worker:
+  replicas: 3
+  requests: {cpu: "2", memory: 2Gi}
+  limits: {cpu: "3", memory: 3Gi}

@@ -1,0 +1,11 @@
+global:
+  env: dev
+  tag: 1.0.0-dev
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: 500m, memory: 512Mi}
+  proxyCPU: 100m
+  proxyMemory: 128Mi
+gateway: {replicas: 1}
+ride-api: {replicas: 1}
+geo-api: {replicas: 1}
+worker: {replicas: 1}

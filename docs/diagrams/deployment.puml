@@ -1,0 +1,51 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Deployment>
+title Такси • prod • три пары регионов Google Cloud
+Person(client, "Пассажир, водитель, оператор", "Клиент выбирает активный регион города")
+System_Ext(bank, "Платёжный провайдер")
+Deployment_Node(pair, "Европа / США / Япония", "Одна из трёх одинаковых пар") {
+  Deployment_Node(active, "Активный регион", "europe-west1 / us-east1 / asia-northeast1") {
+    Container(lb, "External passthrough NLB", "GCP managed", "Статический IP")
+    Deployment_Node(gke, "Региональный GKE", "GCP managed") {
+      Deployment_Node(zone, "Зона × 3", "58 × n2-standard-32 на зону") {
+        Container(edge, "ingress", "Istio × 60", "TLS, маршрутизация")
+        Container(gw, "gateway", "Go × 75-90", "JWT, город")
+        Container(ride, "ride-api", "Go × 23", "Заказ и оплата")
+        Container(geo, "geo-api", "Go × 74", "Карта и поиск")
+        Container(worker, "worker", "Go × 1", "Подбор, повтор оплаты")
+      }
+    }
+    ContainerDb(sql, "Cloud SQL PostgreSQL", "Managed, 32 шарда, HA в 2 зонах", "Поездки, платежи, очередь jobs")
+    ContainerDb(cache, "Memorystore Redis Cluster", "Managed, 64 пары, 3 зоны", "Позиции и геоиндекс")
+    ContainerDb(track, "Bigtable", "Managed, 3 зоны × 48 узлов", "Треки за год")
+  }
+  Deployment_Node(dr, "Резервный регион", "europe-west4 / us-east4 / asia-northeast2") {
+    Deployment_Node(warm, "GKE managed • 3 зоны × 58 узлов", "Те же реплики и сервисы") {
+      Container(standby, "NLB → ingress → gateway", "ride-api, geo-api, worker", "До смены владельца города задачи не берёт")
+    }
+    ContainerDb(replica, "Cloud SQL HA", "Managed, 32 реплики", "Проверка WAL до подтверждения")
+    ContainerDb(empty, "Memorystore", "Managed, 64 пары", "Новые GPS")
+    ContainerDb(copy, "Bigtable", "Managed, 3 × 48 узлов", "Вторая запись трека")
+  }
+}
+Rel(client, lb, "HTTPS")
+Rel(lb, edge, "TCP 443")
+Rel(edge, gw, "HTTP")
+Rel(gw, ride, "Заказ")
+Rel(gw, geo, "GPS, карта")
+Rel(ride, geo, "Цена")
+Rel(worker, geo, "Поиск")
+Rel(ride, sql, "SQL")
+Rel(worker, sql, "Аренда jobs")
+Rel(geo, cache, "TLS")
+Rel(geo, track, "Пишет")
+Rel(ride, track, "Читает")
+Rel(ride, bank, "HTTPS")
+Rel(worker, bank, "Повтор")
+Rel(sql, replica, "WAL")
+Rel(geo, copy, "Дублирует")
+Rel(standby, replica, "После promotion")
+Rel(standby, empty, "GPS")
+Rel(standby, copy, "Треки")
+@enduml

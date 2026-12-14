@@ -1,0 +1,15 @@
+dependencies:
+- name: gateway
+  repository: ""
+  version: 1.0.0
+- name: ride-api
+  repository: ""
+  version: 1.0.0
+- name: geo-api
+  repository: ""
+  version: 1.0.0
+- name: worker
+  repository: ""
+  version: 1.0.0
+digest: sha256:e5f15934b257c104a00ad09a75923ada988d20e2958fa3489c67e291bab81407
+generated: "2026-12-14T23:14:41.739137+03:00"

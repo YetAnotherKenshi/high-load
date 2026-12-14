@@ -1,0 +1,11 @@
+replicaCount: 1
+resources:
+  requests: {cpu: "150m", memory: 256Mi}
+autoscaling: {enabled: false}
+service:
+  type: LoadBalancer
+  annotations:
+    cloud.google.com/l4-rbs: "enabled"
+    networking.gke.io/load-balancer-ip-addresses: taxi-dev-ingress
+  ports:
+    - {name: https, port: 443, targetPort: 443, protocol: TCP}
