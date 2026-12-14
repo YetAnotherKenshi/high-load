@@ -1,0 +1,29 @@
+crds: {enabled: true}
+grafana: {enabled: false}
+alertmanager: {enabled: false}
+nodeExporter: {enabled: false}
+kubeStateMetrics: {enabled: false}
+prometheusOperator:
+  enabled: true
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+prometheus:
+  enabled: true
+  prometheusSpec:
+    replicas: 1
+    podAntiAffinity: ""
+    podAntiAffinityTopologyKey: topology.kubernetes.io/zone
+    retention: 7d
+    retentionSize: 8GB
+    resources:
+      requests: {cpu: 200m, memory: 640Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: standard-rwo
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests: {storage: 10Gi}
