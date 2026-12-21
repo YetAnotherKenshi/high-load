@@ -1,0 +1,73 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: taxi-monitoring
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/YetAnotherKenshi/high-load.git"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "monitoring.coreos.com", kind: PodMonitor}
+    - {group: "monitoring.coreos.com", kind: PrometheusRule}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taxi-monitoring
+  namespace: argocd
+spec:
+  project: taxi-monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  source:
+    repoURL: https://github.com/YetAnotherKenshi/high-load.git
+    targetRevision: hw4
+    path: monitoring
+    directory:
+      recurse: true
+      include: '{scrape/*.yaml,rules/*.yaml}'
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - FailOnSharedResource=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: taxi-telemetry
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/YetAnotherKenshi/high-load.git"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: istio-ingress
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "telemetry.istio.io", kind: Telemetry}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taxi-telemetry
+  namespace: argocd
+spec:
+  project: taxi-telemetry
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-ingress
+  source:
+    repoURL: https://github.com/YetAnotherKenshi/high-load.git
+    targetRevision: hw4
+    path: monitoring/telemetry
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - FailOnSharedResource=true

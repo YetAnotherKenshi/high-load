@@ -1,0 +1,15 @@
+routes:
+  ride-api:
+    - {name: create-ride, method: POST, path: /rides, ingress: 500ms, mesh: 350ms}
+    - {name: get-ride, method: GET, regex: '^/rides/[^/]+$', ingress: 320ms, mesh: 250ms}
+    - {name: get-offer, method: GET, path: /offers/current, ingress: 250ms, mesh: 160ms}
+    - {name: decide-offer, method: PUT, regex: '^/offers/[^/]+/decision$', ingress: 440ms, mesh: 360ms}
+    - {name: quote-fare, method: POST, path: /quotes, ingress: 400ms, mesh: 335ms}
+    - {name: finish-ride, method: PUT, regex: '^/rides/[^/]+/finish$', ingress: 2000ms, mesh: 1850ms}
+    - {name: get-history, method: GET, path: /history, ingress: 1000ms, mesh: 850ms}
+    - {name: get-support-trip, method: GET, regex: '^/support/rides/[^/]+$', ingress: 1500ms, mesh: 1350ms}
+  geo-api:
+    - {name: put-position, method: PUT, path: /position, ingress: 100ms, mesh: 75ms}
+    - {name: get-map, method: GET, path: /map, ingress: 270ms, mesh: 210ms}
+    - {name: nearby-fare, method: POST, path: /internal/nearby, source: ride-api, mesh: 180ms}
+    - {name: nearby-worker, method: POST, path: /internal/nearby, source: worker, mesh: 200ms}

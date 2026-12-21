@@ -8,7 +8,7 @@ variable "env" { type = string }
 variable "monitoring" { type = string }
 
 locals {
-  istio   = "oci://gcr.io/istio-release/charts"
+  istio   = "https://blob.istio.io/istio-release/charts"
   version = "1.30.2"
 }
 

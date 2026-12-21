@@ -1,0 +1,52 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: taxi-prod
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/YetAnotherKenshi/high-load.git"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: taxi
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: Service}
+    - {group: "apps", kind: Deployment}
+    - {group: "networking.istio.io", kind: Gateway}
+    - {group: "networking.istio.io", kind: VirtualService}
+    - {group: "networking.istio.io", kind: DestinationRule}
+    - {group: "security.istio.io", kind: PeerAuthentication}
+    - {group: "policy", kind: PodDisruptionBudget}
+    - {group: "autoscaling", kind: HorizontalPodAutoscaler}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taxi-prod
+  namespace: argocd
+spec:
+  project: taxi-prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: taxi
+  source:
+    repoURL: https://github.com/YetAnotherKenshi/high-load.git
+    targetRevision: hw4
+    path: deploy
+    helm:
+      releaseName: taxi
+      valueFiles: [values-prod.yaml]
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: gateway
+      namespace: taxi
+      jsonPointers: [/spec/replicas]
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - FailOnSharedResource=true
+      - RespectIgnoreDifferences=true

@@ -1,0 +1,17 @@
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: taxi-scenario
+  namespace: istio-ingress
+spec:
+  selector:
+    matchLabels: {istio: ingress}
+  metrics:
+    - providers: [{name: prometheus}]
+      overrides:
+        - match: {metric: REQUEST_COUNT, mode: CLIENT}
+          tagOverrides: &scenario
+            scenario:
+              value: 'request.method == "POST" && request.url_path == "/rides" ? "createRide" : "other"'
+        - match: {metric: REQUEST_DURATION, mode: CLIENT}
+          tagOverrides: *scenario

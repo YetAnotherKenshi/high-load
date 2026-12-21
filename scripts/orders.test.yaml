@@ -1,0 +1,81 @@
+rule_files: [orders.yaml]
+evaluation_interval: 5m
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201"}'
+        values: '0+100x120'
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="503"}'
+        values: '0+0x110 300+0x9'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201",le="500"}'
+        values: '0+100x120'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 1h
+        exp_samples:
+          - labels: 'ALERTS{alertname="TaxiOrderAvailabilityFastBurn",alertstate="firing",severity="page"}'
+            value: 1
+      - expr: taxi:orders:late_ratio30d
+        eval_time: 1h
+        exp_samples: []
+  - interval: 30s
+    input_series:
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201"}'
+        values: '0+100x120'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201",le="500.0"}'
+        values: '0+80x120'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 1h
+        exp_samples:
+          - labels: 'ALERTS{alertname="TaxiOrderLatencyFastBurn",alertstate="firing",severity="page"}'
+            value: 1
+  - interval: 30s
+    input_series:
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201"}'
+        values: '0+100x110 11098+98x9'
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="503"}'
+        values: '0+0x110 2+2x9'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201",le="500"}'
+        values: '0+100x110 11060+60x9'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TaxiOrderAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 1h
+        alertname: TaxiOrderLatencyFastBurn
+        exp_alerts: []
+  - interval: 30s
+    input_series:
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201"}'
+        values: '0+75x110 8350+100x9'
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="503"}'
+        values: '0+25x110 2750+0x9'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201",le="500"}'
+        values: '0+50x110 5600+100x9'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TaxiOrderAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 1h
+        alertname: TaxiOrderLatencyFastBurn
+        exp_alerts: []
+  - interval: 30s
+    input_series:
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201"}'
+        values: '0+75x86400'
+      - series: 'istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="503"}'
+        values: '0+25x86400'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201",le="500"}'
+        values: '0+50x86400'
+    promql_expr_test:
+      - expr: taxi:orders:unavailable_ratio30d
+        eval_time: 30d
+        exp_samples:
+          - labels: 'taxi:orders:unavailable_ratio30d{}'
+            value: 0.25
+      - expr: taxi:orders:late_ratio30d
+        eval_time: 30d
+        exp_samples:
+          - labels: 'taxi:orders:late_ratio30d{}'
+            value: 0.5

@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taxi-orders
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  groups:
+    - name: taxi.createRide
+      interval: 5m
+      rules:
+        - record: taxi:orders:rate5m30s
+          expr: |
+            sum(rate(istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code!~"400|401|403|409|422"}[5m30s]))
+        - record: taxi:accepted:rate5m30s
+          expr: |
+            sum(rate(istio_requests_total{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201"}[5m30s]))
+            or 0 * taxi:orders:rate5m30s
+        - record: taxi:fast_accepted:rate5m30s
+          expr: |
+            sum(rate(istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="createRide",response_code="201",le=~"500([.]0)?"}[5m30s]))
+            or 0 * taxi:orders:rate5m30s
+        - record: taxi:orders:unavailable_ratio30d
+          expr: |
+            1 - sum_over_time(taxi:accepted:rate5m30s[30d]) / (sum_over_time(taxi:orders:rate5m30s[30d]) > 0)
+            and count_over_time(taxi:orders:rate5m30s[30d]) == 8640
+        - record: taxi:orders:late_ratio30d
+          expr: |
+            1 - sum_over_time(taxi:fast_accepted:rate5m30s[30d]) / (sum_over_time(taxi:orders:rate5m30s[30d]) > 0)
+            and count_over_time(taxi:orders:rate5m30s[30d]) == 8640
+        - alert: TaxiOrderAvailabilityFastBurn
+          expr: |
+            (1 - sum_over_time(taxi:accepted:rate5m30s[1h]) / sum_over_time(taxi:orders:rate5m30s[1h]) > 14.4 * 0.0005)
+            and count_over_time(taxi:orders:rate5m30s[1h]) == 12
+            and
+            (1 - taxi:accepted:rate5m30s / taxi:orders:rate5m30s > 14.4 * 0.0005)
+          labels: {severity: page}
+          annotations:
+            summary: "S1 · Приём заказа. Доступность падает, доля запросов без 201 превышает 0,72% за час и за 5 мин 30 с."
+        - alert: TaxiOrderLatencyFastBurn
+          expr: |
+            (1 - sum_over_time(taxi:fast_accepted:rate5m30s[1h]) / sum_over_time(taxi:orders:rate5m30s[1h]) > 14.4 * 0.01)
+            and count_over_time(taxi:orders:rate5m30s[1h]) == 12
+            and
+            (1 - taxi:fast_accepted:rate5m30s / taxi:orders:rate5m30s > 14.4 * 0.01)
+          labels: {severity: page}
+          annotations:
+            summary: "S1 · Приём заказа. Более 14,4% запросов не получили 201 за 500 мс в обоих окнах (1 ч и 5 мин 30 с)."

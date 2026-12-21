@@ -23,8 +23,11 @@ spec:
     metadata:
       labels:
         app: {{ $name }}
+        version: {{ $g.tag | quote }}
+        taxi-metrics: enabled
         sidecar.istio.io/inject: "true"
       annotations:
+        prometheus.istio.io/merge-metrics: "false"
         sidecar.istio.io/nativeSidecar: "true"
         proxy.istio.io/config: '{"holdApplicationUntilProxyStarts":true,"terminationDrainDuration":"10s"}'
         sidecar.istio.io/proxyCPU: {{ $g.proxyCPU | quote }}
@@ -46,6 +49,7 @@ spec:
           image: registry.example.com/taxi/{{ $name }}:{{ $g.tag }}
           ports:
             - {name: http, containerPort: 8080}
+            - {name: metrics, containerPort: 9090}
           env:
             - {name: ENVIRONMENT, value: {{ $g.env }}}
           envFrom:
