@@ -1,0 +1,42 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: taxi-workloads
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  namespaceSelector:
+    matchNames: [taxi]
+  selector:
+    matchLabels: {taxi-metrics: enabled}
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 30s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: 'istio_requests_total|istio_request_duration_milliseconds_(bucket|sum|count)|envoy_cluster_upstream_rq_(active|pending_active)'
+          action: keep
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: taxi-ingress
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  namespaceSelector:
+    matchNames: [istio-ingress]
+  selector:
+    matchLabels: {istio: ingress}
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 30s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: 'istio_requests_total|istio_request_duration_milliseconds_(bucket|sum|count)'
+          action: keep

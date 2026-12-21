@@ -17,9 +17,12 @@ spec:
   hosts: ["*"]
   gateways: [taxi]
   http:
-    - match:
-        - uri: {exact: /drain}
-        - uri: {exact: /ready}
+    {{- range $routes := .Values.routes }}
+    {{- range $routes }}
+    {{- if .ingress }}
+    {{- include "taxi.route" (list . "gateway" .ingress) | nindent 4 }}
+    {{- end }}
+    {{- end }}
+    {{- end }}
+    - name: reject-unknown
       directResponse: {status: 404}
-    - route:
-        - destination: {host: gateway, port: {number: 80}}

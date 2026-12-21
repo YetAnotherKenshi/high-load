@@ -13,6 +13,8 @@ prometheusOperator:
 prometheus:
   enabled: true
   prometheusSpec:
+    alertingEndpoints:
+      - {namespace: monitoring, name: alertmanager, port: web, apiVersion: v2}
     replicas: 1
     podAntiAffinity: ""
     podAntiAffinityTopologyKey: topology.kubernetes.io/zone

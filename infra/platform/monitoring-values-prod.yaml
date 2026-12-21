@@ -13,11 +13,13 @@ prometheusOperator:
 prometheus:
   enabled: true
   prometheusSpec:
+    alertingEndpoints:
+      - {namespace: monitoring, name: alertmanager, port: web, apiVersion: v2}
     replicas: 2
     podAntiAffinity: hard
     podAntiAffinityTopologyKey: topology.kubernetes.io/zone
-    retention: 7d
-    retentionSize: 80GB
+    retention: 32d
+    retentionSize: 400GB
     resources:
       requests: {cpu: 1500m, memory: 6Gi}
     storageSpec:
@@ -26,4 +28,4 @@ prometheus:
           storageClassName: standard-rwo
           accessModes: ["ReadWriteOnce"]
           resources:
-            requests: {storage: 100Gi}
+            requests: {storage: 500Gi}
